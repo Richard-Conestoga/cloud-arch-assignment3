@@ -1,0 +1,49 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: "RDS MySQL instance for Assignment 3"
+
+Parameters:
+  MasterUsername:
+    Type: String
+    Default: dbadmin
+
+  MasterUserPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    MaxLength: 41
+    AllowedPattern: "[a-zA-Z0-9!#$%^&*()_+=-]+"
+    Description: "Master user password (printable ASCII, no / @ \" space)"
+
+Resources:
+  RDSSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: "Subnet group for Assignment 3 RDS"
+      SubnetIds:
+        - !ImportValue Assignment3-Subnet1
+        - !ImportValue Assignment3-Subnet2
+      Tags:
+        - Key: Name
+          Value: assignment3-rds-subnetgroup
+
+  MyRDSInstance:
+    Type: AWS::RDS::DBInstance
+    Properties:
+      DBInstanceIdentifier: assignment3-db
+      Engine: mysql
+      EngineVersion: "8.0"
+      AllocatedStorage: 20
+      DBInstanceClass: db.t3.micro
+      MasterUsername: !Ref MasterUsername
+      MasterUserPassword: !Ref MasterUserPassword
+      VPCSecurityGroups:
+        - !ImportValue Assignment3-RDSSG
+      DBSubnetGroupName: !Ref RDSSubnetGroup
+      PubliclyAccessible: true
+      BackupRetentionPeriod: 0
+      DeletionProtection: false
+
+Outputs:
+  RDSInstanceEndpoint:
+    Description: Endpoint of the RDS instance
+    Value: !GetAtt MyRDSInstance.Endpoint.Address
